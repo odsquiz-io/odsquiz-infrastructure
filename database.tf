@@ -18,6 +18,21 @@ resource "google_sql_database_instance" "main" {
     ip_configuration {
       ipv4_enabled = true
     }
+
+    database_flags {
+      name  = "cloudsql.iam_authentication"
+      value = "on"
+    }
+
+    database_flags {
+      name  = "log_connections"
+      value = "on"
+    }
+
+    database_flags {
+      name  = "log_disconnections"
+      value = "on"
+    }
   }
 
   timeouts {
@@ -36,4 +51,11 @@ resource "google_sql_user" "app" {
   name     = data.google_secret_manager_secret_version.db_user.secret_data
   instance = google_sql_database_instance.main.name
   password = data.google_secret_manager_secret_version.db_password.secret_data
+}
+
+resource "google_sql_user" "db_reader" {
+  name            = "${var.db_reader_account_id}@${var.project}.iam"
+  instance        = google_sql_database_instance.main.name
+  type            = "CLOUD_IAM_SERVICE_ACCOUNT"
+  deletion_policy = "ABANDON"
 }

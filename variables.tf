@@ -76,6 +76,12 @@ variable "db_name" {
   default     = "odsquiz"
 }
 
+variable "db_reader_account_id" {
+  description = "Account ID of the service account the controller impersonates for read-only database access."
+  type        = string
+  default     = "odsquiz-db-reader"
+}
+
 variable "db_user" {
   description = "Name of the Secret Manager secret that stores the database username."
   type        = string
