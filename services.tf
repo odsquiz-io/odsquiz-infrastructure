@@ -106,3 +106,21 @@ resource "google_project_iam_member" "cloud_run_secret_accessor" {
   role    = "roles/secretmanager.secretAccessor"
   member  = "serviceAccount:${var.cloud_run_service_account}"
 }
+
+resource "google_service_account" "db_reader" {
+  project      = var.project
+  account_id   = var.db_reader_account_id
+  display_name = "ODS Quiz database reader"
+}
+
+resource "google_project_iam_member" "db_reader_sql_client" {
+  project = var.project
+  role    = "roles/cloudsql.client"
+  member  = "serviceAccount:${google_service_account.db_reader.email}"
+}
+
+resource "google_project_iam_member" "db_reader_sql_instance_user" {
+  project = var.project
+  role    = "roles/cloudsql.instanceUser"
+  member  = "serviceAccount:${google_service_account.db_reader.email}"
+}
