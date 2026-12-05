@@ -12,7 +12,14 @@ resource "google_sql_database_instance" "main" {
     disk_size         = 10
 
     backup_configuration {
-      enabled = false
+      enabled                        = true
+      start_time                     = "06:00"
+      point_in_time_recovery_enabled = true
+      transaction_log_retention_days = 7
+      backup_retention_settings {
+        retained_backups = 7
+        retention_unit   = "COUNT"
+      }
     }
 
     ip_configuration {

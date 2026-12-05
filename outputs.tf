@@ -54,6 +54,6 @@ output "media_bucket_name" {
 }
 
 output "db_exports_bucket_name" {
-  description = "Cloud Storage bucket that keeps the last SQL export of the former start/stop workflow."
+  description = "Cloud Storage bucket that keeps the daily SQL exports for 30 days."
   value       = google_storage_bucket.db_exports.name
 }

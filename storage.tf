@@ -29,16 +29,6 @@ resource "google_storage_bucket" "db_exports" {
 
   lifecycle_rule {
     condition {
-      num_newer_versions = 5
-      with_state         = "ARCHIVED"
-    }
-    action {
-      type = "Delete"
-    }
-  }
-
-  lifecycle_rule {
-    condition {
       days_since_noncurrent_time = 30
       with_state                 = "ARCHIVED"
     }
@@ -48,4 +38,11 @@ resource "google_storage_bucket" "db_exports" {
   }
 
   depends_on = [google_project_service.storage]
+}
+
+
+resource "google_storage_bucket_iam_member" "sql_db_exports_object_admin" {
+  bucket = google_storage_bucket.db_exports.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:${google_sql_database_instance.main.service_account_email_address}"
 }

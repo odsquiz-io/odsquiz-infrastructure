@@ -26,17 +26,18 @@ Terraform configuration for the current ODS Quiz development environment on Goog
   - uniform bucket-level access
   - public access prevention enforced
   - `force_destroy = false`, no lifecycle rules
-- Cloud Storage bucket `<project>-db-exports` (`odsquiz-dev-db-exports`) that
-  keeps the last SQL export of the former start/stop workflow:
+- Cloud Storage bucket `<project>-db-exports` (`odsquiz-dev-db-exports`) for
+  the daily SQL export:
   - same access settings as the media bucket
   - object versioning; a previous export is deleted 30 days after it is
-    replaced, or once five newer versions exist
+    replaced
+  - Storage Object Admin for the Cloud SQL instance service account only
 - Cloud SQL PostgreSQL instance:
   - PostgreSQL 16
   - `db-f1-micro`
   - zonal
   - 10 GB HDD
-  - backups disabled
+  - daily automated backups and point-in-time recovery (see Backups)
   - deletion protection enabled
 - Application database and database user.
 - Four Cloud Run API services:
@@ -177,6 +178,32 @@ cloudflare_account_id = "<account id>"
 ```
 
 Set either Cloudflare ID to `null` to manage routing outside Terraform.
+
+## Backups
+
+- Cloud SQL takes an automated backup every day in the window that starts at
+  06:00 UTC, keeps 7 of them and 7 days of transaction logs, so the database
+  can be restored to any moment of the last week.
+- The Cloud Scheduler job `odsquiz-db-export` calls the Cloud SQL export API at
+  02:00 (America/Sao_Paulo) as `odsquiz-db-exporter`, whose custom role only
+  holds `cloudsql.instances.export` and `cloudsql.instances.get`. Each export
+  replaces `gs://odsquiz-dev-db-exports/odsquiz.sql.gz`, and versioning keeps
+  the previous ones for 30 days, so this copy survives the instance.
+- The alert policy "Database backup or export failed" emails
+  `privacidade@odsquiz.com` when a backup, an export or a scheduler run fails.
+- Do not create on-demand backups: they never expire and would outlive the
+  retention stated in the privacy policy.
+
+Every three months, test a restore without copying data to a laptop. Clone the
+instance to a recent moment, compare row counts through the read-only proxy
+(with `odsquiz-dev:us-central1:odsquiz-restore-test` as the instance), then
+delete the clone:
+
+```bash
+gcloud sql instances clone odsquiz-dev-db odsquiz-restore-test --project=odsquiz-dev \
+  --point-in-time="$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ)"
+gcloud sql instances delete odsquiz-restore-test --project=odsquiz-dev
+```
 
 ## Usage
 
