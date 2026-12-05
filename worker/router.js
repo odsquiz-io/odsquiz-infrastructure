@@ -32,8 +32,7 @@ function routeFor(pathname) {
   );
 }
 
-// Cloud Run answers this page when the service does not exist, which happens
-// while the billable infrastructure is stopped.
+// Cloud Run answers this page when the service does not exist.
 async function isServiceMissing(response) {
   if (response.status !== 404) return false;
   const type = response.headers.get("content-type") ?? "";
