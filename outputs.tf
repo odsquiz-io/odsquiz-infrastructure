@@ -54,6 +54,6 @@ output "media_bucket_name" {
 }
 
 output "db_exports_bucket_name" {
-  description = "Cloud Storage bucket that keeps the SQL export taken when the billable resources stop."
+  description = "Cloud Storage bucket that keeps the last SQL export of the former start/stop workflow."
   value       = google_storage_bucket.db_exports.name
 }

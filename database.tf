@@ -2,7 +2,7 @@ resource "google_sql_database_instance" "main" {
   name                = var.sql_instance_name
   region              = var.region
   database_version    = "POSTGRES_16"
-  deletion_protection = false
+  deletion_protection = true
 
   settings {
     edition           = "ENTERPRISE"

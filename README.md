@@ -26,18 +26,18 @@ Terraform configuration for the current ODS Quiz development environment on Goog
   - uniform bucket-level access
   - public access prevention enforced
   - `force_destroy = false`, no lifecycle rules
-- Cloud Storage bucket `<project>-db-exports` (`odsquiz-dev-db-exports`) for
-  the SQL export taken when the billable resources stop:
+- Cloud Storage bucket `<project>-db-exports` (`odsquiz-dev-db-exports`) that
+  keeps the last SQL export of the former start/stop workflow:
   - same access settings as the media bucket
   - object versioning; a previous export is deleted 30 days after it is
     replaced, or once five newer versions exist
-  - Storage Object Admin for the Cloud SQL instance service account only
 - Cloud SQL PostgreSQL instance:
   - PostgreSQL 16
   - `db-f1-micro`
   - zonal
   - 10 GB HDD
   - backups disabled
+  - deletion protection enabled
 - Application database and database user.
 - Four Cloud Run API services:
   - `odsquiz-auth`
@@ -51,7 +51,7 @@ Terraform configuration for the current ODS Quiz development environment on Goog
   - HTTP-to-HTTPS redirect done by the Worker
   - the `X-Origin-Token` header with the `ORIGIN_TOKEN` secret on every API
     request; the APIs reject requests without it
-  - a maintenance page (HTML) or `503` JSON while the services are stopped
+  - a fallback page (HTML) or `503` JSON when a Cloud Run service does not exist
 
 ## File Structure
 
@@ -221,67 +221,6 @@ Terraform state is stored in:
 
 ```text
 gs://odsquiz-terraform/odsquiz-infrastructure
-```
-
-## On-Demand Billable Infrastructure
-
-The **Manage Billable Development Infrastructure** GitHub Actions workflow can
-start or stop the Cloud Run services and the Cloud SQL database stack. It runs
-the shared `terraform-billable-infrastructure.yaml` workflow from
-`odsquiz-workflows` with GitHub OIDC; no Google service-account key or
-Cloudflare token is stored in GitHub.
-
-Before running it, configure these repository variables in
-`odsquiz-io/odsquiz-infrastructure`:
-
-- `GCP_PROJECT_ID` — `odsquiz-dev`.
-- `GCP_WORKLOAD_IDENTITY_PROVIDER` — the full Workload Identity Provider
-  resource name trusted for this repository.
-- `GCP_SERVICE_ACCOUNT` — the Google service account that GitHub Actions may
-  impersonate.
-
-The service account must be allowed to administer the Cloud Run and Cloud SQL
-resources (including SQL import and export), read/write the Terraform state
-bucket, and
-read the latest versions of `CLOUDFLARE_TERRAFORM_TOKEN`, `DB_USER`, and
-`DB_PASSWORD` from Secret Manager. It also needs the GitHub OIDC principal
-granted `roles/iam.workloadIdentityUser` on that service account.
-
-Terraform grants that service account (`var.workflow_service_account`) the
-bucket access the workflow needs: Legacy Bucket Reader on the media bucket, so
-targeted runs can refresh it, and Legacy Bucket Owner plus Storage Object Viewer
-on the database export bucket, so it can manage the Cloud SQL grant there and
-check whether an export exists.
-
-Use the **action** selector to choose **start** or **stop**:
-
-- **stop** exports the database to
-  `gs://<project>-db-exports/<database>.sql.gz`, then deletes the Cloud Run
-  services, the Cloud SQL instance, and the bucket grant of its service
-  account. If the export fails, nothing is deleted.
-- **start** creates the Cloud SQL stack, imports the latest export when one
-  exists, and then creates the Cloud Run services, so their startup migrations
-  run against the restored data.
-
-While stopped, the Worker answers with a maintenance page. The Worker,
-Cloudflare records, Secret Manager secrets, project APIs, IAM bindings, both
-buckets, and Artifact Registry images are not included in either action. Create
-them with a full `terraform apply` before relying on the workflow.
-
-## Common Commands
-
-Create the database stack, then the services (import the latest export in
-between when needed):
-
-```bash
-terraform apply -target=google_sql_database_instance.main -target=google_sql_database.app -target=google_sql_user.app -target=google_storage_bucket_iam_member.sql_db_exports_object_admin
-terraform apply -target=google_cloud_run_v2_service.auth -target=google_cloud_run_v2_service.initiatives -target=google_cloud_run_v2_service.quiz -target=google_cloud_run_v2_service.admin
-```
-
-Destroy the services and the database stack (export first to keep the data):
-
-```bash
-terraform destroy -target=google_cloud_run_v2_service.auth -target=google_cloud_run_v2_service.initiatives -target=google_cloud_run_v2_service.quiz -target=google_cloud_run_v2_service.admin -target=google_storage_bucket_iam_member.sql_db_exports_object_admin -target=google_sql_user.app -target=google_sql_database.app -target=google_sql_database_instance.main
 ```
 
 ## Outputs
