@@ -223,6 +223,50 @@ Terraform state is stored in:
 gs://odsquiz-terraform/odsquiz-infrastructure
 ```
 
+## Database Access
+
+People read the database through the `odsquiz-db-reader` service account,
+never with the `postgres` password. The instance has IAM database
+authentication on, and the account has `roles/cloudsql.client` and
+`roles/cloudsql.instanceUser`. The controller impersonates it with
+`roles/iam.serviceAccountTokenCreator`, granted with `gcloud` outside Terraform
+so no personal address enters this repository.
+
+```bash
+cloud-sql-proxy --auto-iam-authn \
+  --impersonate-service-account=odsquiz-db-reader@odsquiz-dev.iam.gserviceaccount.com \
+  --port 5434 odsquiz-dev:us-central1:odsquiz-dev-db
+```
+
+Connect to `127.0.0.1:5434`, database `odsquiz`, user
+`odsquiz-db-reader@odsquiz-dev.iam`, no password, SSL disabled (the proxy
+encrypts the connection). The account reads every table except
+`users.password`, so query `users` with an explicit column list.
+
+`sql/db-reader-grants.sql` holds its permissions. Run it again, as `postgres`,
+after a new table or a new `users` column appears; until then the reader does
+not see it.
+
+Use `postgres` only to change data or the schema when the application cannot,
+and record each use in the controller's private processing record:
+
+```bash
+cloud-sql-proxy --port 5435 odsquiz-dev:us-central1:odsquiz-dev-db
+PGPASSWORD="$(gcloud secrets versions access latest --secret=DB_PASSWORD --project=odsquiz-dev)" \
+psql "host=127.0.0.1 port=5435 dbname=odsquiz sslmode=disable user=$(gcloud secrets versions access latest --secret=DB_USER --project=odsquiz-dev)"
+```
+
+Never save that password in a client or a file. To rotate it:
+
+1. Add a new `DB_PASSWORD` version from a random value piped to
+   `gcloud secrets versions add DB_PASSWORD --data-file=-`.
+2. Apply Terraform; only `google_sql_user.app` changes.
+3. Right away, roll out a new revision of each API with
+   `gcloud run services update odsquiz-<service> --image=<image>:latest`, so
+   new instances read the new secret.
+4. Apply Terraform again to drop the `client` and `client_version` that
+   `gcloud` sets on the services, then destroy the old secret version.
+
 ## Outputs
 
 Terraform returns:
