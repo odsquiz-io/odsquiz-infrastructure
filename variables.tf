@@ -82,6 +82,24 @@ variable "db_reader_account_id" {
   default     = "odsquiz-db-reader"
 }
 
+variable "github_deployer_account_id" {
+  description = "Account ID of the service account GitHub Actions uses to deploy the API images."
+  type        = string
+  default     = "github-deployer"
+}
+
+variable "github_organization" {
+  description = "GitHub organization that owns the API repositories."
+  type        = string
+  default     = "odsquiz-io"
+}
+
+variable "github_workload_identity_pool" {
+  description = "ID of the Workload Identity pool that trusts GitHub Actions, created outside Terraform."
+  type        = string
+  default     = "github"
+}
+
 variable "db_user" {
   description = "Name of the Secret Manager secret that stores the database username."
   type        = string

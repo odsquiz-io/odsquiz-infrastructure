@@ -101,8 +101,9 @@ resource "google_cloud_run_v2_service" "auth" {
     google_sql_user.app,
   ]
 
+  # GitHub Actions deploys each new image (see deploy.tf) with gcloud, which also sets client and client_version.
   lifecycle {
-    ignore_changes = [scaling]
+    ignore_changes = [scaling, client, client_version, template[0].containers[0].image]
   }
 }
 
@@ -213,8 +214,9 @@ resource "google_cloud_run_v2_service" "initiatives" {
     google_sql_user.app,
   ]
 
+  # GitHub Actions deploys each new image (see deploy.tf) with gcloud, which also sets client and client_version.
   lifecycle {
-    ignore_changes = [scaling]
+    ignore_changes = [scaling, client, client_version, template[0].containers[0].image]
   }
 }
 
@@ -320,8 +322,9 @@ resource "google_cloud_run_v2_service" "quiz" {
     google_sql_user.app,
   ]
 
+  # GitHub Actions deploys each new image (see deploy.tf) with gcloud, which also sets client and client_version.
   lifecycle {
-    ignore_changes = [scaling]
+    ignore_changes = [scaling, client, client_version, template[0].containers[0].image]
   }
 }
 
@@ -427,7 +430,8 @@ resource "google_cloud_run_v2_service" "admin" {
     google_sql_user.app,
   ]
 
+  # GitHub Actions deploys each new image (see deploy.tf) with gcloud, which also sets client and client_version.
   lifecycle {
-    ignore_changes = [scaling]
+    ignore_changes = [scaling, client, client_version, template[0].containers[0].image]
   }
 }
