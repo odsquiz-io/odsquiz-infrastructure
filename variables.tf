@@ -82,6 +82,12 @@ variable "db_reader_account_id" {
   default     = "odsquiz-db-reader"
 }
 
+variable "artifact_registry_repository" {
+  description = "Artifact Registry repository, created outside Terraform, that holds the API images."
+  type        = string
+  default     = "odsquiz"
+}
+
 variable "github_deployer_account_id" {
   description = "Account ID of the service account GitHub Actions uses to deploy the API images."
   type        = string
