@@ -49,8 +49,9 @@ Terraform configuration for the current ODS Quiz development environment on Goog
   - `github-deployer` service account, which only workflows running on `main`
     of the four API repositories can use, through the `github` Workload
     Identity pool
-  - Cloud Run Developer on each API service and Service Account User on the
-    Cloud Run service account
+  - Cloud Run Developer on each API service, Service Account User on the
+    Cloud Run service account, and Artifact Registry Reader on the `odsquiz`
+    repository, since Cloud Run only deploys an image the deployer can read
 - Cloudflare routing for `custom_domains`:
   - `odsquiz-router` Worker that forwards API paths to their Cloud Run service
     and every other path to the frontend on Vercel (`var.frontend_origin`)
