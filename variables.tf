@@ -88,10 +88,15 @@ variable "github_deployer_account_id" {
   default     = "github-deployer"
 }
 
-variable "github_organization" {
-  description = "GitHub organization that owns the API repositories."
-  type        = string
-  default     = "odsquiz-io"
+variable "github_subject_prefixes" {
+  description = "Prefix of the GitHub Actions OIDC subject of each API repository, keyed like local.deployed_services, as `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` reports in sub_claim_prefix. Repositories with immutable subjects include the owner and repository ids."
+  type        = map(string)
+  default = {
+    auth        = "repo:odsquiz-io/odsquiz-auth"
+    initiatives = "repo:odsquiz-io/odsquiz-initiatives"
+    quiz        = "repo:odsquiz-io@299703471/odsquiz-quiz@1351955637"
+    admin       = "repo:odsquiz-io@299703471/odsquiz-admin@1424007544"
+  }
 }
 
 variable "github_workload_identity_pool" {

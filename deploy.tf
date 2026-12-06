@@ -21,7 +21,7 @@ resource "google_service_account_iam_member" "github_deployer_workload_identity"
 
   service_account_id = google_service_account.github_deployer.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principal://iam.googleapis.com/projects/${data.google_project.current.number}/locations/global/workloadIdentityPools/${var.github_workload_identity_pool}/subject/repo:${var.github_organization}/${each.value.name}:ref:refs/heads/main"
+  member             = "principal://iam.googleapis.com/projects/${data.google_project.current.number}/locations/global/workloadIdentityPools/${var.github_workload_identity_pool}/subject/${var.github_subject_prefixes[each.key]}:ref:refs/heads/main"
 }
 
 resource "google_cloud_run_v2_service_iam_member" "github_deployer" {
