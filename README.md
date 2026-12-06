@@ -45,6 +45,13 @@ Terraform configuration for the current ODS Quiz development environment on Goog
   - `odsquiz-initiatives`
   - `odsquiz-quiz`
   - `odsquiz-admin`
+- Deploys from GitHub Actions (see Deploys):
+  - `github-deployer` service account, which only workflows running on `main`
+    of the four API repositories can use, through the `github` Workload
+    Identity pool
+  - Cloud Run Developer on each API service, Service Account User on the
+    Cloud Run service account, and Artifact Registry Reader on the `odsquiz`
+    repository, since Cloud Run only deploys an image the deployer can read
 - Cloudflare routing for `custom_domains`:
   - `odsquiz-router` Worker that forwards API paths to their Cloud Run service
     and every other path to the frontend on Vercel (`var.frontend_origin`)
@@ -61,6 +68,7 @@ Terraform configuration for the current ODS Quiz development environment on Goog
 - `database.tf`: Cloud SQL instance, application database, and database user.
 - `storage.tf`: Media and database export buckets and their bucket-level IAM bindings.
 - `apis.tf`: Cloud Run services for auth, initiatives, quiz, and admin.
+- `deploy.tf`: Service account and IAM bindings GitHub Actions uses to deploy the APIs.
 - `cloudflare.tf`: Cloudflare router Worker, its DNS record and Workers routes.
 - `worker/router.js`: Worker source with the path routing table.
 - `variables.tf`: Input variables and defaults.
@@ -106,6 +114,28 @@ instance.
 The frontend (`odsquiz-frontend`) is not managed here: it is deployed on
 Vercel from its repository, and its production URL is set in
 `frontend_origin`.
+
+## Deploys
+
+A merge to `main` in an API repository deploys it. The repository's
+`docker-publish-gcp.yaml` calls the shared `docker-build-push-pipeline.yaml`
+in `odsquiz-workflows`, which pushes the image as
+`github-reusableworkflows-sa` and then, as `github-deployer`, runs
+`gcloud run services update` with the digest it just pushed. A revision that
+fails to start never takes traffic, and the job fails.
+
+Terraform ignores the services' image, `client` and `client_version`, so
+`apply` neither reverts a deploy nor reports it as drift; `var.*_image` only
+sets the image of a service Terraform creates. SQL that drops something the
+old code still uses runs only after the deploy job finishes.
+
+To roll back, deploy the image of an earlier commit and revert that commit on
+`main`, so the next deploy does not bring it back:
+
+```bash
+gcloud run services update odsquiz-<service> --region=us-central1 --project=odsquiz-dev \
+  --image=us-central1-docker.pkg.dev/odsquiz-dev/odsquiz/odsquiz-<service>:<short-sha>
+```
 
 ## Routing
 
@@ -291,8 +321,7 @@ Never save that password in a client or a file. To rotate it:
 3. Right away, roll out a new revision of each API with
    `gcloud run services update odsquiz-<service> --image=<image>:latest`, so
    new instances read the new secret.
-4. Apply Terraform again to drop the `client` and `client_version` that
-   `gcloud` sets on the services, then destroy the old secret version.
+4. Destroy the old secret version.
 
 ## Outputs
 
