@@ -43,6 +43,15 @@ resource "google_cloud_run_v2_service" "auth" {
         }
       }
       env {
+        name = "SERVICE_TOKEN"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.service_token.secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
         name  = "DB_HOST"
         value = "/cloudsql/${google_sql_database_instance.main.connection_name}"
       }
@@ -51,19 +60,14 @@ resource "google_cloud_run_v2_service" "auth" {
         value = "5432"
       }
       env {
-        name = "DB_USER"
-        value_source {
-          secret_key_ref {
-            secret  = var.db_user
-            version = "latest"
-          }
-        }
+        name  = "DB_USER"
+        value = local.service_databases["auth"].role
       }
       env {
         name = "DB_PASSWORD"
         value_source {
           secret_key_ref {
-            secret  = var.db_password
+            secret  = google_secret_manager_secret.service_db_password["auth"].secret_id
             version = "latest"
           }
         }
@@ -99,6 +103,8 @@ resource "google_cloud_run_v2_service" "auth" {
     # must exist before Cloud Run creates its first revision.
     google_sql_database.app,
     google_sql_user.app,
+    google_secret_manager_secret_version.service_db_password,
+    google_secret_manager_secret_version.service_token,
   ]
 
   # GitHub Actions deploys each new image (see deploy.tf) with gcloud, which also sets client and client_version.
@@ -152,6 +158,19 @@ resource "google_cloud_run_v2_service" "initiatives" {
         }
       }
       env {
+        name = "SERVICE_TOKEN"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.service_token.secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "AUTH_API_URL"
+        value = local.worker_origins["AUTH_ORIGIN"]
+      }
+      env {
         name  = "DB_HOST"
         value = "/cloudsql/${google_sql_database_instance.main.connection_name}"
       }
@@ -160,19 +179,14 @@ resource "google_cloud_run_v2_service" "initiatives" {
         value = "5432"
       }
       env {
-        name = "DB_USER"
-        value_source {
-          secret_key_ref {
-            secret  = var.db_user
-            version = "latest"
-          }
-        }
+        name  = "DB_USER"
+        value = local.service_databases["initiatives"].role
       }
       env {
         name = "DB_PASSWORD"
         value_source {
           secret_key_ref {
-            secret  = var.db_password
+            secret  = google_secret_manager_secret.service_db_password["initiatives"].secret_id
             version = "latest"
           }
         }
@@ -212,6 +226,8 @@ resource "google_cloud_run_v2_service" "initiatives" {
     # must exist before Cloud Run creates its first revision.
     google_sql_database.app,
     google_sql_user.app,
+    google_secret_manager_secret_version.service_db_password,
+    google_secret_manager_secret_version.service_token,
   ]
 
   # GitHub Actions deploys each new image (see deploy.tf) with gcloud, which also sets client and client_version.
@@ -265,6 +281,19 @@ resource "google_cloud_run_v2_service" "quiz" {
         }
       }
       env {
+        name = "SERVICE_TOKEN"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.service_token.secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "AUTH_API_URL"
+        value = local.worker_origins["AUTH_ORIGIN"]
+      }
+      env {
         name  = "DB_HOST"
         value = "/cloudsql/${google_sql_database_instance.main.connection_name}"
       }
@@ -273,19 +302,14 @@ resource "google_cloud_run_v2_service" "quiz" {
         value = "5432"
       }
       env {
-        name = "DB_USER"
-        value_source {
-          secret_key_ref {
-            secret  = var.db_user
-            version = "latest"
-          }
-        }
+        name  = "DB_USER"
+        value = local.service_databases["quiz"].role
       }
       env {
         name = "DB_PASSWORD"
         value_source {
           secret_key_ref {
-            secret  = var.db_password
+            secret  = google_secret_manager_secret.service_db_password["quiz"].secret_id
             version = "latest"
           }
         }
@@ -320,6 +344,8 @@ resource "google_cloud_run_v2_service" "quiz" {
     # The service seeds and migrates quiz tables during startup.
     google_sql_database.app,
     google_sql_user.app,
+    google_secret_manager_secret_version.service_db_password,
+    google_secret_manager_secret_version.service_token,
   ]
 
   # GitHub Actions deploys each new image (see deploy.tf) with gcloud, which also sets client and client_version.
@@ -373,6 +399,27 @@ resource "google_cloud_run_v2_service" "admin" {
         }
       }
       env {
+        name = "SERVICE_TOKEN"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.service_token.secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "AUTH_API_URL"
+        value = local.worker_origins["AUTH_ORIGIN"]
+      }
+      env {
+        name  = "INITIATIVES_API_URL"
+        value = local.worker_origins["INITIATIVES_ORIGIN"]
+      }
+      env {
+        name  = "QUIZ_API_URL"
+        value = local.worker_origins["QUIZ_ORIGIN"]
+      }
+      env {
         name  = "DB_HOST"
         value = "/cloudsql/${google_sql_database_instance.main.connection_name}"
       }
@@ -381,19 +428,14 @@ resource "google_cloud_run_v2_service" "admin" {
         value = "5432"
       }
       env {
-        name = "DB_USER"
-        value_source {
-          secret_key_ref {
-            secret  = var.db_user
-            version = "latest"
-          }
-        }
+        name  = "DB_USER"
+        value = local.service_databases["admin"].role
       }
       env {
         name = "DB_PASSWORD"
         value_source {
           secret_key_ref {
-            secret  = var.db_password
+            secret  = google_secret_manager_secret.service_db_password["admin"].secret_id
             version = "latest"
           }
         }
@@ -428,6 +470,8 @@ resource "google_cloud_run_v2_service" "admin" {
     # The service migrates the admin_actions table during startup.
     google_sql_database.app,
     google_sql_user.app,
+    google_secret_manager_secret_version.service_db_password,
+    google_secret_manager_secret_version.service_token,
   ]
 
   # GitHub Actions deploys each new image (see deploy.tf) with gcloud, which also sets client and client_version.

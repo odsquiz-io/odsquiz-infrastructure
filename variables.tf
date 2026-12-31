@@ -112,13 +112,13 @@ variable "github_workload_identity_pool" {
 }
 
 variable "db_user" {
-  description = "Name of the Secret Manager secret that stores the database username."
+  description = "Name of the Secret Manager secret that stores the administrative database username; the APIs use their own roles."
   type        = string
   default     = "DB_USER"
 }
 
 variable "db_password" {
-  description = "Name of the Secret Manager secret that stores the database password."
+  description = "Name of the Secret Manager secret that stores the administrative database password."
   type        = string
   default     = "DB_PASSWORD"
 }
@@ -133,6 +133,12 @@ variable "origin_token" {
   description = "Name of the Secret Manager secret that stores the token the Worker sends to the APIs."
   type        = string
   default     = "ORIGIN_TOKEN"
+}
+
+variable "service_token" {
+  description = "Name of the Secret Manager secret that stores the token the APIs send to each other's internal routes."
+  type        = string
+  default     = "SERVICE_TOKEN"
 }
 
 variable "frontend_origin" {

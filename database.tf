@@ -1,3 +1,14 @@
+# The roles are created with SQL: users created by the Cloud SQL API receive cloudsqlsuperuser, which
+# would reach every schema.
+locals {
+  service_databases = {
+    auth        = { role = "odsquiz_auth", password_secret = "AUTH_DB_PASSWORD" }
+    initiatives = { role = "odsquiz_initiatives", password_secret = "INITIATIVES_DB_PASSWORD" }
+    quiz        = { role = "odsquiz_quiz", password_secret = "QUIZ_DB_PASSWORD" }
+    admin       = { role = "odsquiz_admin", password_secret = "ADMIN_DB_PASSWORD" }
+  }
+}
+
 resource "google_sql_database_instance" "main" {
   name                = var.sql_instance_name
   region              = var.region
