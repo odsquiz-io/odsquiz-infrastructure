@@ -101,6 +101,56 @@ resource "google_secret_manager_secret_version" "origin_token" {
   secret_data = random_password.origin_token.result
 }
 
+# The services accept calls to their internal routes only with this token.
+resource "random_password" "service_token" {
+  length  = 48
+  special = false
+}
+
+resource "google_secret_manager_secret" "service_token" {
+  secret_id           = var.service_token
+  deletion_protection = false
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.secretmanager]
+}
+
+resource "google_secret_manager_secret_version" "service_token" {
+  secret      = google_secret_manager_secret.service_token.id
+  secret_data = random_password.service_token.result
+}
+
+# Each API logs in with its own role, which only reaches its own schema (see sql/service-roles.sql).
+resource "random_password" "service_db_password" {
+  for_each = local.service_databases
+
+  length  = 48
+  special = false
+}
+
+resource "google_secret_manager_secret" "service_db_password" {
+  for_each = local.service_databases
+
+  secret_id           = each.value.password_secret
+  deletion_protection = false
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.secretmanager]
+}
+
+resource "google_secret_manager_secret_version" "service_db_password" {
+  for_each = local.service_databases
+
+  secret      = google_secret_manager_secret.service_db_password[each.key].id
+  secret_data = random_password.service_db_password[each.key].result
+}
+
 resource "google_project_iam_member" "cloud_run_sql_client" {
   project = var.project
   role    = "roles/cloudsql.client"

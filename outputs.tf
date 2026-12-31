@@ -39,13 +39,18 @@ output "database_name" {
 }
 
 output "database_user_secret" {
-  description = "Secret Manager secret name used for the database username."
+  description = "Secret Manager secret name used for the administrative database username."
   value       = var.db_user
 }
 
 output "database_password_secret" {
-  description = "Secret Manager secret name used for the database password."
+  description = "Secret Manager secret name used for the administrative database password."
   value       = var.db_password
+}
+
+output "service_database_roles" {
+  description = "Database role of each API, which only reaches its own schema."
+  value       = { for service, database in local.service_databases : service => database.role }
 }
 
 output "media_bucket_name" {
